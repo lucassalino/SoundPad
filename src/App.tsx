@@ -4,8 +4,12 @@ import { Header } from './ui/Header'
 import { Notices } from './ui/Notices'
 import { PadGrid } from './ui/PadGrid'
 import { Transport } from './ui/Transport'
+import { useWakeLock } from './ui/useWakeLock'
+import { useCurrentEvent } from './state/store'
 
 export default function App() {
+  // Ecrã sempre ligado enquanto houver um evento aberto
+  const wakeLock = useWakeLock(!!useCurrentEvent())
   useEffect(() => {
     void useStore.getState().init()
     // Teclado (computador): espaço = play/pausa do pad selecionado
@@ -24,7 +28,7 @@ export default function App() {
       <Header />
       <Notices />
       <PadGrid />
-      <Transport />
+      <Transport wakeLock={wakeLock} />
     </div>
   )
 }

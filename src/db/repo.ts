@@ -72,3 +72,10 @@ export async function deletePad(id: string) {
 export async function getFileBlob(fileId: string): Promise<Blob | undefined> {
   return (await db.files.get(fileId))?.blob
 }
+
+/** Grava a nova ordem dos pads (índice = posição na grelha). */
+export async function reorderPads(ids: string[]) {
+  await db.transaction('rw', db.pads, async () => {
+    await Promise.all(ids.map((id, position) => db.pads.update(id, { position })))
+  })
+}

@@ -3,6 +3,7 @@ import { engine } from '../audio/instance'
 import { PadController } from '../audio/padController'
 import * as repo from '../db/repo'
 import { importFiles, type ImportFailure, type ImportProgress } from '../import/importer'
+import { moveItem } from './reorder'
 import { DEFAULT_SETTINGS, type EventSettings, type Pad, type SoundEvent } from '../model/types'
 
 const LOCK_KEY = 'soundpad.stageLock'
@@ -15,6 +16,9 @@ interface State {
   pads: Pad[]
   selectedId: string | null
   stageLock: boolean
+  /** Modo Edição: toque abre o editor do pad e é possível reordenar. */
+  editMode: boolean
+  editingPadId: string | null
   importing: (ImportProgress & { abort: AbortController }) | null
   failures: ImportFailure[]
   /** Incrementa sempre que o motor muda de estado (play/pausa/fim). */
@@ -37,6 +41,12 @@ interface Actions {
   seek(t: number): void
   setPadLoop(id: string, loop: boolean): Promise<void>
   toggleStageLock(): void
+  setEditMode(on: boolean): void
+  openPadEditor(id: string | null): void
+  updatePad(id: string, changes: Partial<Pick<Pad, 'name' | 'color' | 'volume' | 'loop'>>): Promise<void>
+  deletePad(id: string): Promise<void>
+  movePad(fromId: string, toId: string): void
+  commitOrder(): Promise<void>
 }
 
 export const useStore = create<State & Actions>()((set, get) => {
@@ -68,6 +78,8 @@ export const useStore = create<State & Actions>()((set, get) => {
     pads: [],
     selectedId: null,
     stageLock: localStorage.getItem(LOCK_KEY) === '1',
+    editMode: false,
+    editingPadId: null,
     importing: null,
     failures: [],
     engineVersion: 0,
@@ -84,7 +96,7 @@ export const useStore = create<State & Actions>()((set, get) => {
       if (id === get().currentId) return
       get().importing?.abort.abort()
       localStorage.setItem(LAST_EVENT_KEY, id)
-      set({ currentId: id, pads: [], failures: [] })
+      set({ currentId: id, pads: [], failures: [], editingPadId: null })
       await loadPads(id)
     },
 
@@ -168,7 +180,44 @@ export const useStore = create<State & Actions>()((set, get) => {
     toggleStageLock() {
       const stageLock = !get().stageLock
       localStorage.setItem(LOCK_KEY, stageLock ? '1' : '0')
-      set({ stageLock })
+      set(stageLock ? { stageLock, editMode: false, editingPadId: null } : { stageLock })
+    },
+
+    setEditMode(on) {
+      if (get().stageLock) return
+      set({ editMode: on, editingPadId: null })
+    },
+
+    openPadEditor(id) {
+      if (id && get().stageLock) return
+      set({ editingPadId: id })
+    },
+
+    async updatePad(id, changes) {
+      if (changes.volume !== undefined || changes.loop !== undefined) engine.configurePad(id, changes)
+      set((s) => ({ pads: s.pads.map((p) => (p.id === id ? { ...p, ...changes } : p)) }))
+      await repo.updatePad(id, changes)
+    },
+
+    async deletePad(id) {
+      engine.releasePad(id)
+      if (ctl.selected === id) ctl.selected = null
+      set((s) => ({
+        pads: s.pads.filter((p) => p.id !== id),
+        editingPadId: null,
+        selectedId: s.selectedId === id ? null : s.selectedId,
+      }))
+      await repo.deletePad(id)
+    },
+
+    movePad(fromId, toId) {
+      set((s) => ({ pads: moveItem(s.pads, fromId, toId) }))
+    },
+
+    async commitOrder() {
+      const pads = get().pads.map((p, position) => ({ ...p, position }))
+      set({ pads })
+      await repo.reorderPads(pads.map((p) => p.id))
     },
   }
 })

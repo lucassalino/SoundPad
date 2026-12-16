@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useCurrentEvent, useStore } from '../state/store'
 import { ACCEPT_ATTR } from '../import/helpers'
-import { IconChevronDown, IconLock, IconPlus, IconUnlock } from './icons'
+import { IconChevronDown, IconEdit, IconLock, IconPlus, IconUnlock } from './icons'
 import { EventSheet } from './EventSheet'
 
 export function Header() {
@@ -10,6 +10,9 @@ export function Header() {
   const toggleStageLock = useStore((s) => s.toggleStageLock)
   const runImport = useStore((s) => s.runImport)
   const importing = useStore((s) => !!s.importing)
+  const editMode = useStore((s) => s.editMode)
+  const setEditMode = useStore((s) => s.setEditMode)
+  const hasPads = useStore((s) => s.pads.length > 0)
   const fileRef = useRef<HTMLInputElement>(null)
   const [sheet, setSheet] = useState(false)
 
@@ -28,6 +31,12 @@ export function Header() {
             <input ref={fileRef} type="file" multiple hidden accept={ACCEPT_ATTR}
               onChange={(e) => { if (e.target.files) void runImport(e.target.files); e.target.value = '' }} />
           </>
+        )}
+        {ev && !stageLock && hasPads && (
+          <button className={`btn icon ${editMode ? 'on' : ''}`} onClick={() => setEditMode(!editMode)}
+            aria-pressed={editMode} aria-label={editMode ? 'Terminar edição' : 'Editar pads'} title="Editar e reordenar pads">
+            <IconEdit />
+          </button>
         )}
         <button className={`btn icon ${stageLock ? 'on' : ''}`} onClick={toggleStageLock}
           aria-pressed={stageLock} aria-label={stageLock ? 'Desativar Modo Palco' : 'Ativar Modo Palco'}

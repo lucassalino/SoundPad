@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../state/store'
 import { IconClose } from './icons'
+import { useInstall } from './usePwa'
 
 /** Folha para trocar, criar, renomear e apagar eventos. */
 export function EventSheet({ onClose }: { onClose: () => void }) {
@@ -9,6 +10,7 @@ export function EventSheet({ onClose }: { onClose: () => void }) {
   const [editing, setEditing] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const install = useInstall()
 
   const create = async () => {
     const name = newName.trim()
@@ -62,6 +64,23 @@ export function EventSheet({ onClose }: { onClose: () => void }) {
           </form>
         )}
         {stageLock && <p className="muted small">Modo Palco ativo: criar, renomear e apagar estão bloqueados.</p>}
+
+        {!install.installed && (install.canPrompt || install.needsIOSInstructions) && (
+          <div className="install">
+            <strong>Instalar o SoundPad</strong>
+            {install.canPrompt ? (
+              <>
+                <p className="muted small">Abre como uma app, em ecrã inteiro e sem internet.</p>
+                <button className="btn primary" onClick={() => void install.prompt()}>Instalar</button>
+              </>
+            ) : (
+              <p className="muted small">
+                No Safari, toca em <strong>Partilhar</strong> e depois em <strong>Adicionar ao ecrã principal</strong>.
+                No iPhone/iPad isto é importante: só assim os teus áudios ficam guardados de forma permanente.
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

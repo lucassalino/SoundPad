@@ -1,11 +1,25 @@
+import { useRegisterSW } from 'virtual:pwa-register/react'
 import { useStore } from '../state/store'
 
 export function Notices() {
   const importing = useStore((s) => s.importing)
   const failures = useStore((s) => s.failures)
   const dismiss = useStore((s) => s.dismissFailures)
+  // Atualizações: nunca recarrega sozinha (poderia cortar o som a meio de um evento)
+  const { needRefresh: [needRefresh, setNeedRefresh], updateServiceWorker } = useRegisterSW()
   return (
     <>
+      {needRefresh && (
+        <div className="notice" role="status">
+          <div className="notice-row">
+            <span>Há uma nova versão do SoundPad.</span>
+            <span className="row">
+              <button className="btn small ghost" onClick={() => setNeedRefresh(false)}>Depois</button>
+              <button className="btn small primary" onClick={() => void updateServiceWorker(true)}>Atualizar</button>
+            </span>
+          </div>
+        </div>
+      )}
       {importing && (
         <div className="notice" role="status">
           <div className="progress"><span style={{ transform: `scaleX(${importing.done / Math.max(1, importing.total)})` }} /></div>

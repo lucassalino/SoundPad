@@ -6,6 +6,7 @@ import { useCurrentEvent, useStore } from '../state/store'
 import { IconBack10, IconFwd10, IconLoop, IconPause, IconPlay, IconSliders, IconStop } from './icons'
 import { Scrubber } from './Scrubber'
 import { useTicker } from './useTicker'
+import type { WakeLockStatus } from './useWakeLock'
 
 function Timeline() {
   useTicker()
@@ -41,7 +42,7 @@ function Segmented<T extends string | number>({ value, options, onChange, label 
   )
 }
 
-function PlaySettings() {
+function PlaySettings({ wakeLock }: { wakeLock: WakeLockStatus }) {
   const ev = useCurrentEvent()
   const updateSettings = useStore((s) => s.updateSettings)
   const pad = useStore((s) => s.pads.find((p) => p.id === s.selectedId) ?? null)
@@ -76,11 +77,19 @@ function PlaySettings() {
           onChange={(e) => void updateSettings({ masterVolume: Number(e.target.value) })} />
         <span className="t small">{Math.round(st.masterVolume * 100)}%</span>
       </div>
+      <div className="setting">
+        <span className="label">Ecrã ligado</span>
+        <span className="small">
+          {wakeLock === 'active' ? 'Ativo — o ecrã não se desliga'
+            : wakeLock === 'unsupported' ? 'Não suportado neste navegador — desativa o bloqueio automático nas definições do dispositivo'
+            : 'A aguardar — toca no ecrã para ativar'}
+        </span>
+      </div>
     </div>
   )
 }
 
-export function Transport() {
+export function Transport({ wakeLock }: { wakeLock: WakeLockStatus }) {
   const ev = useCurrentEvent()
   useStore((s) => s.engineVersion)
   const selectedId = useStore((s) => s.selectedId)
@@ -104,7 +113,7 @@ export function Transport() {
           <IconSliders width={22} height={22} />
         </button>
       </div>
-      {open && <PlaySettings />}
+      {open && <PlaySettings wakeLock={wakeLock} />}
     </footer>
   )
 }

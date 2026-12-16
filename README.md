@@ -14,6 +14,19 @@ npm run dev
 npm test
 ```
 
+## Publicar e instalar
+
+```bash
+npm run build
+```
+
+A pasta `dist/` é um site estático. Para instalar no telemóvel tem de ser servida por **HTTPS** (ex.: GitHub Pages, Netlify, Vercel ou Cloudflare Pages).
+
+- **Android / computador (Chrome, Edge):** abrir o site → folha de Eventos → **Instalar**.
+- **iPhone / iPad (Safari):** Partilhar → **Adicionar ao ecrã principal**. No iOS isto é importante: só assim os áudios ficam guardados de forma permanente.
+
+Depois de instalada, a app abre e toca sem internet. Quando há uma nova versão aparece um aviso **Atualizar** — a app nunca recarrega sozinha, para não cortar o som durante um evento.
+
 ## Estrutura
 
 - `src/model/` — tipos (Evento, Pad, definições) e utilitários (formatação de tempo, limpeza de nomes, paleta).
@@ -30,4 +43,4 @@ npm test
 - [x] Fase 1 — base, armazenamento local e motor de áudio (interface de teste provisória)
 - [x] Fase 2 — importação em lote (ordem natural, cores distintas, verificação de espaço, progresso com cancelar, resumo de erros, arrastar e largar)
 - [x] Fase 3 — interface final (cabeçalho com eventos e Modo Palco, grelha 3–6 colunas, estados visuais, rodapé de transporte com scrubber e definições)
-- [ ] Fase 4 — offline (Service Worker), instalação, Wake Lock, reordenação e edição de pads
+- [x] Fase 4 — offline (Service Worker), instalação como app, ecrã sempre ligado, Modo Edição (editar nome/cor/volume/loop, apagar, reordenar)
