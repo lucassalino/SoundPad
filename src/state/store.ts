@@ -41,6 +41,8 @@ interface Actions {
   seek(t: number): void
   setPadLoop(id: string, loop: boolean): Promise<void>
   toggleStageLock(): void
+  /** Reabre a saída de áudio (após ligar/desligar cabo ou Bluetooth). */
+  resetAudioOutput(): boolean
   setEditMode(on: boolean): void
   openPadEditor(id: string | null): void
   updatePad(id: string, changes: Partial<Pick<Pad, 'name' | 'color' | 'volume' | 'loop'>>): Promise<void>
@@ -55,6 +57,12 @@ export const useStore = create<State & Actions>()((set, get) => {
   const syncSelected = () => set({ selectedId: ctl.selected })
 
   engine.subscribe(() => set((s) => ({ engineVersion: s.engineVersion + 1 })))
+
+  // Saída de áudio: segue o cabo/Bluetooth quando o dispositivo muda ou a app volta ao ecrã
+  navigator.mediaDevices?.addEventListener?.('devicechange', () => engine.resetOutput())
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') engine.resetOutput()
+  })
 
   // "Tocar a seguir": quando uma faixa acaba sozinha, começa o pad seguinte da grelha
   engine.onEnded((key) => {
@@ -190,6 +198,10 @@ export const useStore = create<State & Actions>()((set, get) => {
       const stageLock = !get().stageLock
       localStorage.setItem(LOCK_KEY, stageLock ? '1' : '0')
       set(stageLock ? { stageLock, editMode: false, editingPadId: null } : { stageLock })
+    },
+
+    resetAudioOutput() {
+      return engine.resetOutput()
     },
 
     setEditMode(on) {

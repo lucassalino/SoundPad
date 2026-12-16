@@ -31,8 +31,10 @@ type EndedListener = (key: string) => void
  * Cada pad é identificado por uma chave (padId) e o áudio é obtido por um loader.
  */
 export class AudioEngine {
-  readonly ctx: AudioContext
-  private master: GainNode
+  private _ctx!: AudioContext
+  private masterVolume = 1
+  private pendingReset = false
+  private master!: GainNode
   private pads = new Map<string, PadState>()
   private loading = new Map<string, Promise<AudioBuffer | undefined>>()
   private cache: BufferCache
@@ -41,14 +43,54 @@ export class AudioEngine {
   private endedListeners = new Set<EndedListener>()
 
   constructor(loader: Loader, budgetBytes = defaultMemoryBudget()) {
-    this.ctx = new AudioContext({ latencyHint: 'interactive' })
-    this.master = this.ctx.createGain()
-    this.master.connect(this.ctx.destination)
+    this.createContext()
     this.loader = loader
     this.cache = new BufferCache(budgetBytes, (k) => this.pads.get(k)?.status === 'playing')
+  }
+
+  get ctx(): AudioContext {
+    return this._ctx
+  }
+
+  private createContext() {
     // iOS: tocar mesmo com o interruptor de silêncio ligado (Safari 16.4+)
     const nav = navigator as Navigator & { audioSession?: { type: string } }
     if (nav.audioSession) nav.audioSession.type = 'playback'
+    this._ctx = new AudioContext({ latencyHint: 'interactive' })
+    this.master = this._ctx.createGain()
+    this.master.gain.value = this.masterVolume
+    this.master.connect(this._ctx.destination)
+  }
+
+  /**
+   * Reabre a saída de áudio para seguir o dispositivo atual (cabo, Bluetooth, altifalante).
+   * No iPhone o som continua no altifalante se o cabo for ligado depois de a app arrancar;
+   * criar um novo AudioContext resolve. Os áudios já descodificados são reaproveitados.
+   * Se algo estiver a tocar, fica pendente e é feito quando tudo parar (nunca corta o som).
+   * Devolve true se reiniciou já.
+   */
+  resetOutput(): boolean {
+    if (this.isAnyPlaying()) {
+      this.pendingReset = true
+      return false
+    }
+    this.pendingReset = false
+    for (const s of this.pads.values()) {
+      for (const v of s.fading) {
+        try { v.source.stop() } catch { /* já parado */ }
+      }
+      s.fading = []
+      s.voice = null
+    }
+    const old = this._ctx
+    this.createContext()
+    void old.close().catch(() => {})
+    this.emit()
+    return true
+  }
+
+  get hasPendingReset() {
+    return this.pendingReset
   }
 
   // ---------- subscrição de mudanças de estado ----------
@@ -67,6 +109,10 @@ export class AudioEngine {
   }
 
   private emit() {
+    if (this.pendingReset && !this.isAnyPlaying()) {
+      // espera que um eventual fade-out termine antes de reabrir a saída
+      setTimeout(() => { if (this.pendingReset && !this.isAnyPlaying()) this.resetOutput() }, 3200)
+    }
     this.listeners.forEach((fn) => fn())
   }
 
@@ -76,6 +122,7 @@ export class AudioEngine {
   }
 
   setMasterVolume(v: number) {
+    this.masterVolume = v
     this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02)
   }
 

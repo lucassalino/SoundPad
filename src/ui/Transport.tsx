@@ -52,6 +52,20 @@ function Segmented<T extends string | number>({ value, options, onChange, label 
   )
 }
 
+function AudioOutputSetting() {
+  const reset = useStore((s) => s.resetAudioOutput)
+  const [msg, setMsg] = useState('Usa depois de ligar ou desligar um cabo ou Bluetooth.')
+  return (
+    <div className="setting">
+      <span className="label">Saída de áudio</span>
+      <button className="btn toggle" onClick={() => setMsg(reset()
+        ? 'Saída reiniciada. Toca um pad para confirmar.'
+        : 'Vai reiniciar assim que o som parar.')}>Reiniciar saída</button>
+      <span className="small muted">{msg}</span>
+    </div>
+  )
+}
+
 function PlaySettings({ wakeLock }: { wakeLock: WakeLockStatus }) {
   const ev = useCurrentEvent()
   const updateSettings = useStore((s) => s.updateSettings)
@@ -93,6 +107,7 @@ function PlaySettings({ wakeLock }: { wakeLock: WakeLockStatus }) {
           onChange={(e) => void updateSettings({ masterVolume: Number(e.target.value) })} />
         <span className="t small">{Math.round(st.masterVolume * 100)}%</span>
       </div>
+      <AudioOutputSetting />
       <div className="setting">
         <span className="label">Ecrã ligado</span>
         <span className="small">
