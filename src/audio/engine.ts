@@ -160,6 +160,11 @@ export class AudioEngine {
     return this.pads.get(key)?.status ?? 'idle'
   }
 
+  isAnyPlaying(): boolean {
+    for (const s of this.pads.values()) if (s.status === 'playing') return true
+    return false
+  }
+
   getDuration(key: string): number | undefined {
     return this.cache.get(key)?.duration
   }
