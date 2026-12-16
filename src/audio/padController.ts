@@ -75,6 +75,20 @@ export class PadController {
     return 'play'
   }
 
+  /**
+   * "Tocar a seguir": quando `endedKey` acaba sozinho, seleciona e toca `nextKey`.
+   * Só avança se o pad que acabou ainda é o selecionado (o operador não escolheu outro entretanto).
+   */
+  advance(endedKey: string, nextKey: string | null): boolean {
+    if (!nextKey || this.selected !== endedKey) return false
+    this.selected = nextKey
+    this.lastTap = null
+    const { fadeOut, transitionMode } = this.getSettings()
+    if (transitionMode === 'exclusive') this.engine.pauseOthers(nextKey, fadeOut, true)
+    void this.engine.play(nextKey)
+    return true
+  }
+
   /** Stop do rodapé: volta a 00:00 e pausa. */
   stopSelected() {
     if (this.selected) this.engine.stop(this.selected)

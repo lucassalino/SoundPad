@@ -92,6 +92,24 @@ describe('PadController', () => {
     expect(engine.getStatus('B')).toBe('playing')
   })
 
+  it('tocar a seguir: avança para o próximo pad quando o selecionado acaba', () => {
+    const { engine, ctl } = setup()
+    ctl.tap('A')
+    engine.status.set('A', 'paused') // fim natural
+    expect(ctl.advance('A', 'B')).toBe(true)
+    expect(ctl.selected).toBe('B')
+    expect(engine.getStatus('B')).toBe('playing')
+  })
+
+  it('tocar a seguir: não avança no último pad nem se o operador escolheu outro', () => {
+    const { ctl, advance } = setup({ transitionMode: 'poly' })
+    ctl.tap('A')
+    expect(ctl.advance('A', null)).toBe(false)
+    advance(500); ctl.tap('C')
+    expect(ctl.advance('A', 'B')).toBe(false)
+    expect(ctl.selected).toBe('C')
+  })
+
   it('Play/Pause e Stop do rodapé atuam no pad selecionado', () => {
     const { engine, ctl, advance } = setup()
     expect(ctl.togglePlay()).toBeNull()

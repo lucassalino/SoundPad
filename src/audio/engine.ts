@@ -24,6 +24,7 @@ interface PadState {
 
 type Loader = (key: string) => Promise<Blob | undefined>
 type Listener = () => void
+type EndedListener = (key: string) => void
 
 /**
  * Motor de áudio baseado em Web Audio API.
@@ -37,6 +38,7 @@ export class AudioEngine {
   private cache: BufferCache
   private loader: Loader
   private listeners = new Set<Listener>()
+  private endedListeners = new Set<EndedListener>()
 
   constructor(loader: Loader, budgetBytes = defaultMemoryBudget()) {
     this.ctx = new AudioContext({ latencyHint: 'interactive' })
@@ -56,6 +58,14 @@ export class AudioEngine {
       this.listeners.delete(fn)
     }
   }
+  /** Chamado só quando uma faixa chega ao fim sozinha (não em pausa/stop). */
+  onEnded(fn: EndedListener) {
+    this.endedListeners.add(fn)
+    return () => {
+      this.endedListeners.delete(fn)
+    }
+  }
+
   private emit() {
     this.listeners.forEach((fn) => fn())
   }
@@ -195,7 +205,7 @@ export class AudioEngine {
       return
     }
     if (s.offset >= buf.duration) s.offset = 0
-    this.startVoice(s, buf, s.offset)
+    this.startVoice(key, s, buf, s.offset)
     this.emit()
   }
 
@@ -229,7 +239,7 @@ export class AudioEngine {
     if (s.status === 'playing' && s.voice) {
       const buf = s.voice.source.buffer!
       this.fadeOutVoice(s, MICRO_FADE)
-      this.startVoice(s, buf, t)
+      this.startVoice(key, s, buf, t)
     } else {
       s.offset = t
       if (s.status === 'idle') s.status = 'paused'
@@ -251,7 +261,7 @@ export class AudioEngine {
   }
 
   // ---------- internos ----------
-  private startVoice(s: PadState, buf: AudioBuffer, offset: number) {
+  private startVoice(key: string, s: PadState, buf: AudioBuffer, offset: number) {
     const now = this.ctx.currentTime
     const source = this.ctx.createBufferSource()
     source.buffer = buf
@@ -268,6 +278,7 @@ export class AudioEngine {
       s.offset = 0
       s.status = 'paused'
       this.emit()
+      this.endedListeners.forEach((fn) => fn(key))
     }
     source.start(now, offset)
     s.voice = voice

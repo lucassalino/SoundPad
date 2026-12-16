@@ -14,12 +14,22 @@ function Timeline() {
   const pad = useStore((s) => s.pads.find((p) => p.id === s.selectedId) ?? null)
   const seek = useStore((s) => s.seek)
   const [dragT, setDragT] = useState<number | null>(null)
+  const autoAdvance = useCurrentEvent()?.settings.autoAdvance ?? false
+  const next = useStore((s) => {
+    const i = s.pads.findIndex((p) => p.id === s.selectedId)
+    return i >= 0 ? s.pads[i + 1] ?? null : null
+  })
   const pos = pad ? engine.getPosition(pad.id) : 0
   const dur = pad ? engine.getDuration(pad.id) ?? pad.duration : 0
   const shown = dragT ?? pos
   return (
     <div className="timeline">
-      <div className="timeline-name">{pad?.name ?? 'Nenhum pad selecionado'}</div>
+      <div className="timeline-head">
+        <div className="timeline-name">{pad?.name ?? 'Nenhum pad selecionado'}</div>
+        {autoAdvance && pad && !pad.loop && (
+          <div className="timeline-next">{next ? <>A seguir: <strong>{next.name}</strong></> : 'Última faixa'}</div>
+        )}
+      </div>
       <div className="timeline-row">
         <span className="t">{formatTime(shown)}</span>
         <Scrubber value={pos} max={dur} disabled={!pad} onSeek={seek} onDrag={setDragT} />
@@ -62,6 +72,12 @@ function PlaySettings({ wakeLock }: { wakeLock: WakeLockStatus }) {
         <Segmented label="Fade-out" value={st.fadeOut}
           options={FADE_OPTIONS.map((f) => ({ value: f, label: f === 0 ? 'Não' : `${String(f).replace('.', ',')}s` }))}
           onChange={(v) => void updateSettings({ fadeOut: v })} />
+      </div>
+      <div className="setting">
+        <span className="label">Tocar a seguir</span>
+        <Segmented label="Tocar a seguir" value={st.autoAdvance ? 'on' : 'off'}
+          options={[{ value: 'off', label: 'Desligado' }, { value: 'on', label: 'Ligado' }]}
+          onChange={(v) => void updateSettings({ autoAdvance: v === 'on' })} />
       </div>
       <div className="setting">
         <span className="label">Loop do pad</span>

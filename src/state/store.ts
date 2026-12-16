@@ -56,6 +56,15 @@ export const useStore = create<State & Actions>()((set, get) => {
 
   engine.subscribe(() => set((s) => ({ engineVersion: s.engineVersion + 1 })))
 
+  // "Tocar a seguir": quando uma faixa acaba sozinha, começa o pad seguinte da grelha
+  engine.onEnded((key) => {
+    if (!current()?.settings.autoAdvance) return
+    const pads = get().pads
+    const i = pads.findIndex((p) => p.id === key)
+    if (i < 0) return
+    if (ctl.advance(key, pads[i + 1]?.id ?? null)) syncSelected()
+  })
+
   const loadPads = async (eventId: string) => {
     engine.releaseAll()
     ctl.selected = null

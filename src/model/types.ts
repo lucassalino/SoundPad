@@ -7,6 +7,8 @@ export interface EventSettings {
   transitionMode: TransitionMode
   fadeOut: FadeSeconds
   masterVolume: number // 0..1
+  /** Quando uma faixa acaba sozinha, toca o pad seguinte da grelha. */
+  autoAdvance?: boolean
 }
 
 export interface SoundEvent {
@@ -41,4 +43,5 @@ export const DEFAULT_SETTINGS: EventSettings = {
   transitionMode: 'exclusive',
   fadeOut: 1,
   masterVolume: 1,
+  autoAdvance: false,
 }
