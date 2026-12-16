@@ -8,7 +8,9 @@ import { engine } from './audio/instance'
 import { PadController } from './audio/padController'
 import * as repo from './db/repo'
 import { FADE_OPTIONS, type EventSettings, type Pad, type SoundEvent } from './model/types'
-import { PAD_COLORS, cleanFileName, formatTime } from './model/format'
+import { formatTime } from './model/format'
+import { importFiles, type ImportFailure, type ImportProgress } from './import/importer'
+import { ACCEPT_ATTR } from './import/helpers'
 
 function useAnimationFrame(active: boolean) {
   const [, setTick] = useState(0)
@@ -25,10 +27,16 @@ export default function App() {
   const [events, setEvents] = useState<SoundEvent[]>([])
   const [current, setCurrent] = useState<SoundEvent | null>(null)
   const [pads, setPads] = useState<Pad[]>([])
-  const [busy, setBusy] = useState('')
+  const [importing, setImporting] = useState<(ImportProgress & { abort: AbortController }) | null>(null)
+  const [failures, setFailures] = useState<ImportFailure[]>([])
+  const [dragOver, setDragOver] = useState(false)
   const [, force] = useState(0)
   const settingsRef = useRef<EventSettings | null>(null)
-  useEffect(() => { settingsRef.current = current?.settings ?? null }, [current])
+  const currentIdRef = useRef<string | null>(null)
+  useEffect(() => {
+    settingsRef.current = current?.settings ?? null
+    currentIdRef.current = current?.id ?? null
+  }, [current])
 
   const ctl = useMemo(() => new PadController(engine, () => settingsRef.current!), [])
 
@@ -71,30 +79,26 @@ export default function App() {
     if (s.masterVolume !== undefined) engine.setMasterVolume(s.masterVolume)
   }
 
-  const importFiles = async (files: FileList | null) => {
-    if (!current || !files?.length) return
+  const runImport = async (list: FileList | File[] | null) => {
+    if (!current || !list?.length || importing) return
+    const eventId = current.id
     engine.unlock()
-    const added: Pad[] = []
-    let i = 0
-    for (const file of Array.from(files)) {
-      setBusy(`A importar ${++i}/${files.length}…`)
-      try {
-        const buf = await engine.decode(file)
-        const pad = await repo.addPad(current.id, file, {
-          name: cleanFileName(file.name),
-          color: PAD_COLORS[(pads.length + added.length) % PAD_COLORS.length],
-          duration: buf.duration,
-          volume: 1,
-          loop: false,
-        })
-        engine.putBuffer(pad.id, buf)
-        added.push(pad)
-      } catch {
-        alert(`Não foi possível ler: ${file.name}`)
-      }
-    }
-    setBusy('')
-    setPads((p) => [...p, ...added])
+    const abort = new AbortController()
+    setImporting({ abort, done: 0, total: list.length, current: '' })
+    setFailures([])
+    const result = await importFiles(engine, eventId, Array.from(list), {
+      existingColors: pads.map((p) => p.color),
+      signal: abort.signal,
+      onProgress: (p) => setImporting((s) => (s ? { ...s, ...p } : s)),
+      onPad: (pad) => {
+        // se o utilizador mudou de evento entretanto, o pad fica guardado mas não entra nesta grelha
+        if (currentIdRef.current !== eventId) return
+        engine.configurePad(pad.id, { volume: pad.volume, loop: pad.loop })
+        setPads((ps) => [...ps, pad])
+      },
+    })
+    setImporting(null)
+    setFailures(result.failed)
   }
 
   const toggleLoop = async (pad: Pad) => {
@@ -120,19 +124,38 @@ export default function App() {
         </select>
         <button onClick={newEvent}>Novo evento</button>
         <span className="grow" />
-        {busy && <span className="muted">{busy}</span>}
         {current && (
           <label>
             <button onClick={(e) => (e.currentTarget.nextElementSibling as HTMLInputElement).click()}>+ Áudios</button>
-            <input type="file" multiple hidden accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg"
-              onChange={(e) => { void importFiles(e.target.files); e.target.value = '' }} />
+            <input type="file" multiple hidden accept={ACCEPT_ATTR}
+              onChange={(e) => { void runImport(e.target.files); e.target.value = '' }} />
           </label>
         )}
       </div>
 
-      <div className="grid">
+      {importing && (
+        <div className="notice">
+          <div className="progress"><span style={{ width: `${(importing.done / Math.max(1, importing.total)) * 100}%` }} /></div>
+          <span className="muted">A importar {Math.min(importing.done + 1, importing.total)}/{importing.total} — {importing.current}</span>
+          <button onClick={() => importing.abort.abort()}>Cancelar</button>
+        </div>
+      )}
+      {failures.length > 0 && (
+        <div className="notice error">
+          <div>
+            <strong>{failures.length} ficheiro(s) não importado(s)</strong>
+            <ul>{failures.map((f, i) => <li key={i}>{f.name}: <span className="muted">{f.reason}</span></li>)}</ul>
+          </div>
+          <button onClick={() => setFailures([])}>OK</button>
+        </div>
+      )}
+
+      <div className={`grid ${dragOver ? 'drag' : ''}`}
+        onDragOver={(e) => { if (current) { e.preventDefault(); setDragOver(true) } }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => { e.preventDefault(); setDragOver(false); void runImport(e.dataTransfer.files) }}>
         {!current && <div className="empty">Cria um evento para começar.</div>}
-        {current && pads.length === 0 && <div className="empty">Toca em “+ Áudios” para adicionar músicas ou efeitos.</div>}
+        {current && pads.length === 0 && <div className="empty">Toca em “+ Áudios” (ou arrasta ficheiros para aqui) para adicionar músicas ou efeitos.</div>}
         {pads.map((p) => {
           const status = engine.getStatus(p.id)
           const pos = engine.getPosition(p.id)

@@ -20,11 +20,12 @@ npm test
 - `src/db/` — base de dados local (Dexie/IndexedDB) e operações sobre eventos, pads e ficheiros.
 - `src/audio/engine.ts` — motor de áudio: reprodução, pausa com fade, stop com micro-fade, seek, loop, volume.
 - `src/audio/bufferCache.ts` — cache LRU de áudio descodificado com limite de memória.
+- `src/import/` — importação em lote: filtro de formatos, ordem natural, escolha de cor, duração exata, cópia para armazenamento interno.
 - `src/audio/padController.ts` — máquina de estados dos toques (toque, toque duplo, modo exclusivo/polifónico).
 
 ## Estado
 
 - [x] Fase 1 — base, armazenamento local e motor de áudio (interface de teste provisória)
-- [ ] Fase 2 — importação em lote completa
+- [x] Fase 2 — importação em lote (ordem natural, cores distintas, verificação de espaço, progresso com cancelar, resumo de erros, arrastar e largar)
 - [ ] Fase 3 — interface final
 - [ ] Fase 4 — offline (Service Worker), instalação, Wake Lock, reordenação e edição de pads
