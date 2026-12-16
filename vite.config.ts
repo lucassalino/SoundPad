@@ -2,7 +2,11 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// No GitHub Pages a app vive em /SoundPad/; localmente na raiz.
+const base = process.env.BASE_PATH ?? '/'
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     VitePWA({
@@ -14,8 +18,8 @@ export default defineConfig({
         short_name: 'SoundPad',
         description: 'Soundboard por eventos, para uso ao vivo e offline.',
         lang: 'pt',
-        start_url: '/',
-        scope: '/',
+        start_url: './',
+        scope: './',
         display: 'standalone',
         orientation: 'any',
         background_color: '#0a0a0b',
@@ -30,7 +34,7 @@ export default defineConfig({
         // a app (HTML/JS/CSS/ícones) fica guardada para abrir sem internet;
         // o áudio já está na base de dados local, não passa pelo Service Worker
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
-        navigateFallback: '/index.html',
+        navigateFallback: `${base}index.html`,
         cleanupOutdatedCaches: true,
       },
     }),

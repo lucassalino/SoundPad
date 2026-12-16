@@ -20,7 +20,10 @@ npm test
 npm run build
 ```
 
-A pasta `dist/` é um site estático. Para instalar no telemóvel tem de ser servida por **HTTPS** (ex.: GitHub Pages, Netlify, Vercel ou Cloudflare Pages).
+A pasta `dist/` é um site estático. Para instalar no telemóvel tem de ser servida por **HTTPS**.
+
+**GitHub Pages (configurado):** o workflow `.github/workflows/deploy.yml` testa, compila e publica a cada push em `main` (ou no ramo de desenvolvimento). Endereço: <https://lucassalino.github.io/SoundPad/>.
+Ativação (uma vez): *Settings → Pages → Build and deployment → Source: **GitHub Actions***.
 
 - **Android / computador (Chrome, Edge):** abrir o site → folha de Eventos → **Instalar**.
 - **iPhone / iPad (Safari):** Partilhar → **Adicionar ao ecrã principal**. No iOS isto é importante: só assim os áudios ficam guardados de forma permanente.
