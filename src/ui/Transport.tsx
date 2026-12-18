@@ -131,7 +131,7 @@ export function Transport({ wakeLock }: { wakeLock: WakeLockStatus }) {
   const none = !selectedId
 
   return (
-    <footer className="transport">
+    <footer className={`transport ${open ? 'open' : ''}`}>
       <Timeline />
       <div className="controls">
         <button className="ctl" disabled={none} onClick={() => skip(-10)} aria-label="Recuar 10 segundos"><IconBack10 width={26} height={26} /></button>

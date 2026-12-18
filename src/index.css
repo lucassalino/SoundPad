@@ -221,3 +221,48 @@ button:disabled { opacity: 0.35; cursor: default; }
 .btn.danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; }
 .install { margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 4px; justify-items: start; }
 .install p { margin: 0 0 6px; }
+
+/* ---------- estrutura: corpo da app ---------- */
+.body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.main-col { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+
+/* ---------- telemóvel deitado (pouca altura) ----------
+   Pads à esquerda, controlos numa coluna fixa à direita (alcance do polegar direito). */
+@media (orientation: landscape) and (max-height: 600px) {
+  .header { padding: calc(6px + env(safe-area-inset-top)) 10px 6px; }
+  .header .btn { height: 36px; }
+  .header .btn.icon { width: 36px; }
+  .event-name { font-size: 1.05rem; }
+
+  .body { flex-direction: row; }
+
+  .grid {
+    padding: 10px; gap: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  }
+  .pad { padding: 8px; border-radius: 12px; }
+  .pad-name { font-size: 0.9rem; -webkit-line-clamp: 2; }
+
+  .transport {
+    width: clamp(260px, 36vw, 320px); flex-shrink: 0; overflow-y: auto; overscroll-behavior: contain;
+    border-top: 0; border-left: 1px solid var(--line);
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column;
+  }
+  .timeline-head { flex-direction: column; align-items: flex-start; gap: 0; }
+  .timeline-next { max-width: 100%; }
+  .timeline-row .t { min-width: 40px; font-size: 0.8rem; }
+  .transport:not(.open) { justify-content: center; gap: 14px; }
+  .controls { gap: 4px; margin-top: 4px; }
+  .ctl { width: 48px; height: 48px; }
+  .ctl.main { width: 64px; height: 64px; }
+
+  .play-settings { grid-template-columns: 1fr; gap: 10px; }
+  .setting { flex-direction: column; align-items: stretch; gap: 6px; }
+  .setting .label { width: auto; }
+  .segmented { align-self: flex-start; }
+  .volume { min-width: 0; }
+
+  .edit-hint { padding: 6px 10px; }
+  .sheet { max-height: 92vh; }
+}

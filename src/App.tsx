@@ -26,9 +26,13 @@ export default function App() {
   return (
     <div className="app">
       <Header />
-      <Notices />
-      <PadGrid />
-      <Transport wakeLock={wakeLock} />
+      <div className="body">
+        <div className="main-col">
+          <Notices />
+          <PadGrid />
+        </div>
+        <Transport wakeLock={wakeLock} />
+      </div>
     </div>
   )
 }
